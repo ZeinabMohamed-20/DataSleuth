@@ -1,2 +1,88 @@
 # DataSleuth
 An Intelligent Rule-Based Data Quality Expert System
+
+## Project idea
+
+Real-world datasets often have missing values, duplicates, wrong data types, inconsistent formats and outliers.
+DataSleuth is a Streamlit web app that inspects a dataset, detects these problems, and uses a rule-based
+expert system to explain each problem and recommend how to fix it, like a data quality expert would.
+
+## Objectives
+
+- Load CSV and Excel datasets.
+- Profile the data (column types, statistics, distributions).
+- Detect common data quality issues.
+- Store data quality knowledge as IF-THEN rules in a knowledge base.
+- Use an inference engine to apply the rules and produce recommendations.
+- Support decisions by ranking issues and explaining the reasoning.
+- Clean the data with user-approved fixes and export reports.
+
+## Planned architecture
+
+```
+Dataset ──> Data loading ──> Profiling ──> Quality detection
+                                                │
+                                                ▼
+                       Knowledge base ──> Inference engine (expert system)
+                                                │
+                                                ▼
+                         Decision support ──> Cleaning ──> Reports
+```
+
+The Streamlit pages are the user interface on top of these modules, and the database stores analysis history.
+
+## Project structure
+
+```
+DataSleuth/
+├── app.py                      # Streamlit entry point (welcome page)
+├── requirements.txt            # Python dependencies
+├── datasleuth/                 # Main Python package (application logic)
+│   ├── data_loading/           # Read CSV/Excel files into DataFrames
+│   ├── profiling/              # Summary statistics and column metadata
+│   ├── quality_detection/      # Detect missing values, duplicates, outliers, ...
+│   ├── expert_system/          # Expert system core
+│   │   ├── knowledge_base/     # Data quality rules (IF-THEN)
+│   │   └── inference_engine/   # Applies rules to detected issues
+│   ├── decision_support/       # Ranks issues and explains recommendations
+│   ├── cleaning/               # Applies approved fixes to the data
+│   └── database/               # Stores analysis history and results
+├── pages/                      # Extra Streamlit pages (auto-added to the sidebar)
+├── tests/                      # Automated tests (pytest)
+├── data/samples/               # Sample datasets for demos and tests
+├── assets/                     # Images, logos and other static files
+└── reports/                    # Generated data quality reports
+```
+
+## Technology stack
+
+| Tool | Purpose |
+| --- | --- |
+| Python 3.10+ | Programming language |
+| Streamlit | Web user interface |
+| pandas | Data loading and manipulation |
+| NumPy | Numerical computations |
+| Plotly | Interactive charts |
+| openpyxl | Reading and writing Excel files |
+| pytest | Automated testing |
+
+## Getting started
+
+```bash
+# 1. Create and activate a virtual environment
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+
+# 2. Install dependencies
+pip install -r requirements.txt
+
+# 3. Run the tests
+pytest
+
+# 4. Start the app (opens http://localhost:8501)
+streamlit run app.py
+```
+
+## Status
+
+Phase 1 (project foundation) is complete. Profiling, quality detection, the expert system and cleaning are planned for later phases.
