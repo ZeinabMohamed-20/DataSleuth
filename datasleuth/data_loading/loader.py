@@ -142,7 +142,7 @@ def _check_unzipped_size(content: bytes, file_name: str) -> None:
     try:
         with zipfile.ZipFile(io.BytesIO(content)) as archive:
             total = sum(info.file_size for info in archive.infolist())
-    except zipfile.BadZipFile as exc:
+    except Exception as exc:  # damaged archives raise BadZipFile, UnicodeDecodeError, OSError, ...
         raise FileParseError(f"'{file_name}' is not a valid Excel file or is corrupted.") from exc
     if total > MAX_UNCOMPRESSED_MB * 1024 * 1024:
         raise FileTooLargeError(

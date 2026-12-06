@@ -153,3 +153,20 @@ def test_excel_that_expands_too_much_is_rejected(monkeypatch):
         get_sheet_names(content, "big.xlsx")
     with pytest.raises(FileTooLargeError):
         load_dataset(content, "big.xlsx")
+
+
+def test_excel_with_invalid_zip_entry_name_is_rejected_cleanly():
+    import zipfile
+
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        archive.writestr("x.xml", "data")
+    content = bytearray(buffer.getvalue())
+    for marker in (b"PK\x03\x04", b"PK\x01\x02"):
+        start = content.find(marker)
+        name_at = start + (30 if marker == b"PK\x03\x04" else 46)
+        content[name_at] = 0xFF
+        flags_at = start + (6 if marker == b"PK\x03\x04" else 8)
+        content[flags_at + 1] |= 0x08
+    with pytest.raises(FileParseError):
+        get_sheet_names(bytes(content), "broken.xlsx")
