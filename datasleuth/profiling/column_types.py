@@ -49,9 +49,17 @@ def to_dates(series: pd.Series) -> pd.Series:
     """A datetime copy of the column. Values that are not dates become NaT."""
     if pd.api.types.is_datetime64_any_dtype(series):
         return series
+    text = series.astype("string")
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        return pd.to_datetime(series.astype("string"), errors="coerce", format="mixed")
+        try:
+            dates = pd.to_datetime(text, errors="coerce", format="mixed")
+        except (TypeError, ValueError):
+            dates = None
+        if dates is None or not pd.api.types.is_datetime64_any_dtype(dates):
+            # Values with different UTC offsets are compared in UTC.
+            dates = pd.to_datetime(text, errors="coerce", format="mixed", utc=True)
+    return dates
 
 
 def _mostly(parsed: pd.Series, values: pd.Series) -> bool:
