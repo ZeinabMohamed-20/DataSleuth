@@ -45,9 +45,15 @@ ui.stat_cards([
     ("Completeness", f"{overview.completeness_pct:.1f}%"),
     ("Missing cells", f"{overview.missing_cells:,}"),
     ("Duplicate rows", f"{overview.duplicate_rows:,} ({overview.duplicate_rows_pct:.1f}%)"),
-    ("Memory usage", ui.format_size(overview.memory_bytes)),
-    ("File size", ui.format_size(overview.file_size_bytes) if overview.file_size_bytes else "n/a"),
+    ("Memory / file size", ui.format_size(overview.memory_bytes) + " / "
+     + (ui.format_size(overview.file_size_bytes) if overview.file_size_bytes else "n/a")),
 ])
+
+def format_date(value) -> str:
+    if value is None:
+        return ""
+    return value.strftime("%Y-%m-%d") if value == value.normalize() else str(value)
+
 
 columns_tab, numeric_tab, categorical_tab, datetime_tab, text_tab = st.tabs([
     "Columns",
@@ -133,7 +139,7 @@ with datetime_tab:
         table(
             [{
                 "Column": labels[p.position], "Valid dates": p.count, "Missing": p.missing, "Invalid": p.invalid,
-                "Earliest": p.earliest, "Latest": p.latest, "Range (days)": p.range_days,
+                "Earliest": format_date(p.earliest), "Latest": format_date(p.latest), "Range (days)": p.range_days,
                 "Most frequent year": str(p.most_frequent_year or ""), "Most frequent month": p.most_frequent_month,
             } for p in profile.datetime],
             "Earliest, latest and most frequent dates of date/time columns",

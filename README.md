@@ -92,7 +92,8 @@ streamlit run app.py
 
 - **Phase 1 – Project foundation and interface:** complete.
 - **Phase 2 – Data loading and validation:** complete. Upload a CSV, XLSX or XLS file (up to 50 MB) on the **Upload data** page to see file details, structural warnings and a preview of the first 10 rows. Try it with `data/samples/customers_sample.csv`.
-- Profiling, quality detection, the expert system and cleaning are planned for later phases.
+- **Phase 3 – Automated data profiling:** complete. The **Data profile** page profiles the uploaded dataset (see below).
+- Quality detection, the expert system, cleaning and reports are planned for later phases.
 
 ### What the loader checks
 
@@ -105,3 +106,17 @@ streamlit run app.py
 | Blank or duplicate column names, extra spaces in names, short CSV rows | File loads; a warning lists the affected columns |
 
 CSV files are read as UTF-8, UTF-16, Windows-1252 or Latin-1, with comma, semicolon, tab or pipe delimiters detected automatically. Column names and values are never renamed or changed.
+
+### What the profiler calculates
+
+Profiling only reads the data. Text is parsed as numbers or dates in temporary copies, so the uploaded dataset is never changed.
+
+| Section | Statistics |
+| --- | --- |
+| Overview | Rows, columns, memory usage, file size, missing cells, completeness %, duplicate rows, and per column: stored type, detected type, missing count/% and unique count/% |
+| Numerical | Mean, median, mode, standard deviation, variance, min, max, range, Q1/Q2/Q3, IQR, skewness, IQR outliers (count and %), invalid values |
+| Categorical | Unique values, cardinality %, most frequent value, top 10 values with counts and %, empty strings, whitespace-only values |
+| Date/time | Earliest, latest, range in days, missing and invalid dates, most frequent year and month |
+| Text | Average, minimum and maximum length, average word count, unique %, empty strings, whitespace-only values |
+
+A column is detected as numerical or date/time when at least 80% of its non-blank values parse as numbers or dates. Other text columns are treated as free text when values are long, wordy and mostly unique; otherwise they are categorical.
