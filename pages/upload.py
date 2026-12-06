@@ -26,12 +26,6 @@ def read_dataset(content: bytes, file_name: str, sheet_name: str | None) -> Load
     return load_dataset(content, file_name, sheet_name)
 
 
-def format_size(size_bytes: int) -> str:
-    if size_bytes < 1024 * 1024:
-        return f"{size_bytes / 1024:.1f} KB"
-    return f"{size_bytes / (1024 * 1024):.1f} MB"
-
-
 def show_dataset(dataset: LoadedDataset) -> None:
     rows, columns = dataset.data.shape
     details = (
@@ -40,7 +34,7 @@ def show_dataset(dataset: LoadedDataset) -> None:
         else [("Encoding", dataset.encoding), ("Delimiter", dataset.delimiter)]
     )
     ui.stat_cards(
-        [("File", dataset.file_name), ("Type", dataset.file_type), ("Size", format_size(dataset.size_bytes)),
+        [("File", dataset.file_name), ("Type", dataset.file_type), ("Size", ui.format_size(dataset.size_bytes)),
          ("Rows", f"{rows:,}"), ("Columns", f"{columns:,}"), *details]
     )
 
