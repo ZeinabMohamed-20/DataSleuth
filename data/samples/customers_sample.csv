@@ -1,0 +1,11 @@
+customer_id,name,email,city,signup_date,age,total_spent
+1001,Sara Ahmed,sara.ahmed@example.com,Cairo,2024-01-15,29,1520.50
+1002,Omar Hassan,omar.hassan@example.com,Alexandria,2024-02-03,35,860.00
+1003,Mona Ali,,Giza,2024-02-18,41,2310.75
+1004,Youssef Adel,youssef.adel@example.com,cairo,2024-03-01,,430.20
+1005,Laila Samir,laila.samir@example.com,Mansoura,2024-03-22,27,1190.00
+1002,Omar Hassan,omar.hassan@example.com,Alexandria,2024-02-03,35,860.00
+1006,Karim Nabil,karim.nabil@example,Tanta,2024-04-10,152,75.30
+1007,Nour Mostafa,nour.mostafa@example.com,Giza,2024/04/28,33,980.40
+1008,Hana Fathy,hana.fathy@example.com,Aswan,2024-05-12,24,
+1009,Ahmed Tarek,ahmed.tarek@example.com,Luxor,2024-06-05,38,15200.00

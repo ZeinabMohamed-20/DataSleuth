@@ -1,4 +1,7 @@
 # Streamlit pages
 
-Streamlit automatically adds every `.py` file in this folder to the app sidebar as a separate page.
-Pages will be added in later phases (for example, upload, profiling, quality report and cleaning).
+Each `.py` file here is one page of the app. `app.py` registers them with `st.navigation`, so a new file
+only appears in the sidebar once it is added there.
+
+- `overview.py` – welcome page (hero, capabilities, workflow).
+- `upload.py` – upload a CSV or Excel file, validate it and preview the data.
