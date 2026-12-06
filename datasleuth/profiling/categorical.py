@@ -29,7 +29,7 @@ class CategoricalProfile:
 def profile_categorical(position: int, series: pd.Series, top_n: int = TOP_N) -> CategoricalProfile:
     values = series.dropna()
     counts = values.value_counts()
-    as_text = values[values.map(lambda v: isinstance(v, str))]
+    as_text = values[values.map(lambda v: isinstance(v, str))].astype(str)
     profile = CategoricalProfile(
         position=position,
         name=series.name,

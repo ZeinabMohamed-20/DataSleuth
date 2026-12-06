@@ -173,3 +173,9 @@ def test_profile_dataset_groups_columns_and_does_not_modify_data():
     assert [p.name for p in profile.text] == ["comment"]
     assert profile.columns[4].kind == "empty"
     pd.testing.assert_frame_equal(df, original)
+
+
+def test_boolean_column_is_profiled_as_categorical():
+    profile = profile_dataset(pd.DataFrame({"active": [True, False, True]}))
+    assert profile.categorical[0].most_frequent is True or profile.categorical[0].most_frequent == True
+    assert profile.categorical[0].empty_strings == 0
