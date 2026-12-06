@@ -76,7 +76,7 @@ def sidebar(pages: list[tuple[object, str, str]], upcoming: list[tuple[str, str]
         <nav class="ds-nav">{soon}</nav>
         <div class="ds-status-card">
           <div class="ds-status-dot"></div>
-          <div><strong>Data loading release</strong><span>v{version} &middot; profiling coming next</span></div>
+          <div><strong>Profiling release</strong><span>v{version} &middot; quality detection next</span></div>
         </div>
         """
     )
@@ -201,6 +201,12 @@ def footer(version: str) -> None:
         f'<footer class="ds-footer"><span>DataSleuth v{version}</span>'
         "<span>Built with Python, pandas and Streamlit</span></footer>"
     )
+
+
+def format_size(size_bytes: int) -> str:
+    if size_bytes < 1024 * 1024:
+        return f"{size_bytes / 1024:.1f} KB"
+    return f"{size_bytes / (1024 * 1024):.1f} MB"
 
 
 def display_labels(columns: list[str]) -> list[str]:
