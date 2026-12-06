@@ -37,7 +37,9 @@ The Streamlit pages are the user interface on top of these modules, and the data
 DataSleuth/
 ├── app.py                      # Streamlit entry point (welcome page)
 ├── requirements.txt            # Python dependencies
+├── .streamlit/config.toml      # Streamlit theme (light, muted-purple accent)
 ├── datasleuth/                 # Main Python package (application logic)
+│   ├── ui.py                   # Reusable HTML components for the interface
 │   ├── data_loading/           # Read CSV/Excel files into DataFrames
 │   ├── profiling/              # Summary statistics and column metadata
 │   ├── quality_detection/      # Detect missing values, duplicates, outliers, ...
@@ -50,7 +52,7 @@ DataSleuth/
 ├── pages/                      # Extra Streamlit pages (auto-added to the sidebar)
 ├── tests/                      # Automated tests (pytest)
 ├── data/samples/               # Sample datasets for demos and tests
-├── assets/                     # Images, logos and other static files
+├── assets/                     # Static files, including styles.css (custom UI styling)
 └── reports/                    # Generated data quality reports
 ```
 
