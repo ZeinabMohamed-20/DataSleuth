@@ -193,3 +193,15 @@ def test_date_range_longer_than_timedelta_limit():
     series = pd.Series(pd.to_datetime(["1700-01-01", "2200-01-01", "2000-01-01"]), name="d")
     profile = profile_datetime(0, series)
     assert profile.range_days == (pd.Timestamp("2200-01-01").to_pydatetime() - pd.Timestamp("1700-01-01").to_pydatetime()).days
+
+
+def test_numeric_quartiles_of_huge_integers_do_not_wrap():
+    big = 2**63 - 1
+    profile = profile_numeric(0, pd.Series(np.array([-big, big, 0, 5], dtype="int64"), name="x"))
+    assert profile.q1 < 0 < profile.q3
+
+
+def test_numeric_quartiles_that_overflow_do_not_crash():
+    profile = profile_numeric(0, pd.Series([-1.7e308, 1.7e308], name="x"))
+    assert profile.minimum == -1.7e308 and profile.maximum == 1.7e308
+    assert profile.range is None and profile.outliers is None

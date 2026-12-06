@@ -52,7 +52,8 @@ def profile_numeric(position: int, series: pd.Series) -> NumericProfile:
     if values.empty:
         return profile
 
-    q1, q2, q3 = (number(values.quantile(q)) for q in (0.25, 0.5, 0.75))
+    # Floats avoid integer wrap-around when interpolating quartiles of very large integers.
+    q1, q2, q3 = (number(values.astype("float64").quantile(q)) for q in (0.25, 0.5, 0.75))
     counts = values.value_counts()
     profile.mean = number(values.mean())
     profile.median = q2
@@ -61,12 +62,14 @@ def profile_numeric(position: int, series: pd.Series) -> NumericProfile:
     profile.variance = number(values.var())
     profile.minimum = number(values.min())
     profile.maximum = number(values.max())
-    profile.range = profile.maximum - profile.minimum
+    profile.range = number(profile.maximum - profile.minimum)
     profile.q1, profile.q2, profile.q3 = q1, q2, q3
-    profile.iqr = q3 - q1
+    if q1 is None or q3 is None:
+        return profile
+    profile.iqr = number(q3 - q1)
     profile.skewness = number(values.skew()) if profile.std else None
 
-    if len(values) >= MIN_VALUES_FOR_OUTLIERS:
+    if len(values) >= MIN_VALUES_FOR_OUTLIERS and profile.iqr is not None:
         profile.lower_bound = q1 - 1.5 * profile.iqr
         profile.upper_bound = q3 + 1.5 * profile.iqr
         profile.outliers = int(((values < profile.lower_bound) | (values > profile.upper_bound)).sum())
