@@ -8,17 +8,19 @@ and restored. Structural problems are reported through ``LoadedDataset.issues``.
 import codecs
 import csv
 import io
+import zipfile
 from dataclasses import dataclass, field
 
 import pandas as pd
 
-from .exceptions import DataLoadingError, EmptyDatasetError, FileParseError
+from .exceptions import DataLoadingError, EmptyDatasetError, FileParseError, FileTooLargeError
 from .validator import ValidationIssue, check_structure, ensure_has_data, validate_file
 
 CSV_ENCODINGS = {"utf-8-sig": "UTF-8", "cp1252": "Windows-1252", "latin-1": "Latin-1"}
 CSV_DELIMITERS = ",;\t|"
 DELIMITER_NAMES = {",": "Comma", ";": "Semicolon", "\t": "Tab", "|": "Pipe"}
 EXCEL_ENGINES = {".xlsx": "openpyxl", ".xls": "xlrd"}
+MAX_UNCOMPRESSED_MB = 500
 
 
 @dataclass
@@ -135,7 +137,23 @@ def _detect_delimiter(text: str) -> str:
 
 # ---------- Excel ----------
 
+def _check_unzipped_size(content: bytes, file_name: str) -> None:
+    """Reject .xlsx archives that would expand to an unreasonable size (zip bombs)."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(content)) as archive:
+            total = sum(info.file_size for info in archive.infolist())
+    except zipfile.BadZipFile as exc:
+        raise FileParseError(f"'{file_name}' is not a valid Excel file or is corrupted.") from exc
+    if total > MAX_UNCOMPRESSED_MB * 1024 * 1024:
+        raise FileTooLargeError(
+            f"'{file_name}' expands to more than {MAX_UNCOMPRESSED_MB} MB when opened. "
+            "Split the workbook or remove unused sheets and try again."
+        )
+
+
 def _open_workbook(content: bytes, file_name: str, extension: str) -> pd.ExcelFile:
+    if extension == ".xlsx":
+        _check_unzipped_size(content, file_name)
     try:
         return pd.ExcelFile(io.BytesIO(content), engine=EXCEL_ENGINES[extension])
     except ImportError as exc:

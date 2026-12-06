@@ -141,3 +141,15 @@ def test_csv_ragged_semicolon_rows_keep_semicolon_delimiter():
     assert dataset.delimiter == "Semicolon"
     assert list(dataset.data.columns) == ["a", "b", "c"]
     assert any(issue.code == "short_rows" for issue in dataset.issues)
+
+
+def test_excel_that_expands_too_much_is_rejected(monkeypatch):
+    from datasleuth.data_loading import loader
+    from datasleuth.data_loading.exceptions import FileTooLargeError
+
+    monkeypatch.setattr(loader, "MAX_UNCOMPRESSED_MB", 0.001)
+    content = excel_bytes({"Sheet1": pd.DataFrame({"a": range(500)})})
+    with pytest.raises(FileTooLargeError):
+        get_sheet_names(content, "big.xlsx")
+    with pytest.raises(FileTooLargeError):
+        load_dataset(content, "big.xlsx")
