@@ -128,7 +128,9 @@ def _detect_delimiter(text: str) -> str:
     try:
         return csv.Sniffer().sniff(sample, delimiters=CSV_DELIMITERS).delimiter
     except csv.Error:
-        return ","
+        header = sample.splitlines()[0] if sample else ""
+        best = max(CSV_DELIMITERS, key=header.count)
+        return best if header.count(best) else ","
 
 
 # ---------- Excel ----------

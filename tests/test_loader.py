@@ -133,3 +133,11 @@ def test_excel_unknown_sheet():
 def test_invalid_excel(name):
     with pytest.raises(FileParseError, match="not a valid Excel file"):
         load_dataset(b"this is not a spreadsheet", name)
+
+
+def test_csv_ragged_semicolon_rows_keep_semicolon_delimiter():
+    content = b"a;b;c\n1;2\n3;4;5\n6\n7;8;9\n"
+    dataset = load_dataset(content, "ragged.csv")
+    assert dataset.delimiter == "Semicolon"
+    assert list(dataset.data.columns) == ["a", "b", "c"]
+    assert any(issue.code == "short_rows" for issue in dataset.issues)
