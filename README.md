@@ -35,12 +35,15 @@ The Streamlit pages are the user interface on top of these modules, and the data
 
 ```
 DataSleuth/
-├── app.py                      # Streamlit entry point (welcome page)
+├── app.py                      # Streamlit entry point (navigation and sidebar)
 ├── requirements.txt            # Python dependencies
 ├── .streamlit/config.toml      # Streamlit theme (light, muted-purple accent)
 ├── datasleuth/                 # Main Python package (application logic)
 │   ├── ui.py                   # Reusable HTML components for the interface
-│   ├── data_loading/           # Read CSV/Excel files into DataFrames
+│   ├── data_loading/           # Read and validate CSV/Excel files
+│   │   ├── loader.py           # Reads files (encodings, delimiters, worksheets)
+│   │   ├── validator.py        # File checks and structural issue detection
+│   │   └── exceptions.py       # Clear, user-facing loading errors
 │   ├── profiling/              # Summary statistics and column metadata
 │   ├── quality_detection/      # Detect missing values, duplicates, outliers, ...
 │   ├── expert_system/          # Expert system core
@@ -49,7 +52,7 @@ DataSleuth/
 │   ├── decision_support/       # Ranks issues and explains recommendations
 │   ├── cleaning/               # Applies approved fixes to the data
 │   └── database/               # Stores analysis history and results
-├── pages/                      # Extra Streamlit pages (auto-added to the sidebar)
+├── pages/                      # Streamlit pages: overview.py (welcome), upload.py (data loading)
 ├── tests/                      # Automated tests (pytest)
 ├── data/samples/               # Sample datasets for demos and tests
 ├── assets/                     # Static files, including styles.css (custom UI styling)
@@ -65,7 +68,7 @@ DataSleuth/
 | pandas | Data loading and manipulation |
 | NumPy | Numerical computations |
 | Plotly | Interactive charts |
-| openpyxl | Reading and writing Excel files |
+| openpyxl / xlrd | Reading Excel files (.xlsx / .xls) |
 | pytest | Automated testing |
 
 ## Getting started
@@ -87,4 +90,18 @@ streamlit run app.py
 
 ## Status
 
-Phase 1 (project foundation) is complete. Profiling, quality detection, the expert system and cleaning are planned for later phases.
+- **Phase 1 – Project foundation and interface:** complete.
+- **Phase 2 – Data loading and validation:** complete. Upload a CSV, XLSX or XLS file (up to 50 MB) on the **Upload data** page to see file details, structural warnings and a preview of the first 10 rows. Try it with `data/samples/customers_sample.csv`.
+- Profiling, quality detection, the expert system and cleaning are planned for later phases.
+
+### What the loader checks
+
+| Check | Result |
+| --- | --- |
+| Unsupported extension, empty file, file over 50 MB | File is rejected with a clear message |
+| Unreadable, binary or corrupted content | File is rejected with a clear message |
+| Headers but no data rows, empty worksheet | File is rejected with a clear message |
+| CSV row with more values than the header | File is rejected (pandas would otherwise drop data) |
+| Blank or duplicate column names, extra spaces in names, short CSV rows | File loads; a warning lists the affected columns |
+
+CSV files are read as UTF-8, UTF-16, Windows-1252 or Latin-1, with comma, semicolon, tab or pipe delimiters detected automatically. Column names and values are never renamed or changed.

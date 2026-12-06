@@ -1,8 +1,10 @@
 """Reusable HTML building blocks for the Streamlit interface."""
 
+from html import escape
 from pathlib import Path
 from urllib.parse import quote
 
+import pandas as pd
 import streamlit as st
 
 _ICON_PATHS = {
@@ -27,6 +29,10 @@ _ICON_PATHS = {
     "report": '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>'
               '<polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/>'
               '<line x1="16" y1="17" x2="8" y2="17"/>',
+    "alert": '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>'
+             '<line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+    "error": '<circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/>'
+             '<line x1="9" y1="9" x2="15" y2="15"/>',
     "arrow": '<line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>',
 }
 
@@ -45,23 +51,32 @@ def load_css(path: Path) -> None:
     st.html(f"<style>{path.read_text(encoding='utf-8')}</style>")
 
 
-def sidebar(nav_items: list[tuple[str, str, bool]], version: str) -> None:
-    """Render the brand, navigation and status card. nav_items: (icon, label, available)."""
-    links = "".join(
-        f'<div class="ds-nav-item{" is-active" if i == 0 else ""}{"" if available else " is-disabled"}">'
-        f"{icon(icon_name)}<span>{label}</span>"
-        f'{"" if available else "<em>Soon</em>"}</div>'
-        for i, (icon_name, label, available) in enumerate(nav_items)
-    )
+def sidebar(pages: list[tuple[object, str, str]], upcoming: list[tuple[str, str]], version: str) -> None:
+    """Render the brand, page links and status card.
+
+    pages: (st.Page, label, material icon name) for available pages.
+    upcoming: (label, material icon name) for pages that are not built yet.
+    """
     st.sidebar.html(
         f"""
         <div class="ds-brand"><div class="ds-logo">{icon("logo")}</div>
           <div class="ds-brand-text"><strong>DataSleuth</strong><span>Data Quality Expert</span></div></div>
         <div class="ds-nav-label">Workspace</div>
-        <nav class="ds-nav">{links}</nav>
+        """
+    )
+    for page, label, material_icon in pages:
+        st.sidebar.page_link(page, label=label, icon=f":material/{material_icon}:")
+    soon = "".join(
+        f'<div class="ds-nav-item is-disabled"><span class="ds-msym">{material_icon}</span>'
+        f"<span>{label}</span><em>Soon</em></div>"
+        for label, material_icon in upcoming
+    )
+    st.sidebar.html(
+        f"""
+        <nav class="ds-nav">{soon}</nav>
         <div class="ds-status-card">
           <div class="ds-status-dot"></div>
-          <div><strong>Foundation release</strong><span>v{version} &middot; analysis modules in progress</span></div>
+          <div><strong>Data loading release</strong><span>v{version} &middot; profiling coming next</span></div>
         </div>
         """
     )
@@ -77,10 +92,10 @@ def hero(example_rule: dict[str, str]) -> None:
             <p>DataSleuth profiles your dataset, detects quality problems and explains every
                recommendation with transparent expert rules, so you know exactly why a fix is suggested.</p>
             <div class="ds-actions">
-              <a class="ds-btn ds-btn-primary" href="#ds-upload">{icon("upload")}Upload a dataset</a>
+              <a class="ds-btn ds-btn-primary" href="upload" target="_self">{icon("upload")}Upload a dataset</a>
               <a class="ds-btn ds-btn-secondary" href="#ds-workflow">See how it works {icon("arrow")}</a>
             </div>
-            <div class="ds-chips"><span>CSV</span><span>Excel (.xlsx)</span><span>Explainable rules</span></div>
+            <div class="ds-chips"><span>CSV</span><span>Excel (.xlsx, .xls)</span><span>Explainable rules</span></div>
           </div>
           <div class="ds-rule-card" aria-label="Example expert rule">
             <div class="ds-rule-head"><span class="ds-rule-dot"></span>Example expert rule</div>
@@ -137,18 +152,48 @@ def workflow(steps: list[tuple[str, str, str]]) -> None:
     )
 
 
-def upload_placeholder() -> None:
+def upload_cta() -> None:
     st.html(
         f"""
-        <section class="ds-upload" id="ds-upload">
+        <section class="ds-upload">
           <div class="ds-upload-icon">{icon("upload")}</div>
-          <h3>Drop a CSV or Excel file to start your analysis</h3>
-          <p>Dataset upload is being built and will be enabled in the next release.</p>
-          <span class="ds-btn ds-btn-disabled" aria-disabled="true">Browse files</span>
-          <small>Supported formats: .csv, .xlsx</small>
+          <h3>Ready to check your data?</h3>
+          <p>Upload a CSV or Excel file to validate its structure and preview it.</p>
+          <a class="ds-btn ds-btn-primary" href="upload" target="_self">{icon("upload")}Upload a dataset</a>
+          <small>Supported formats: .csv, .xlsx, .xls</small>
         </section>
         """
     )
+
+
+def page_header(eyebrow: str, title: str, subtitle: str) -> None:
+    st.html(
+        f'<div class="ds-page-head"><span class="ds-eyebrow">{eyebrow}</span>'
+        f"<h1>{title}</h1><p>{subtitle}</p></div>"
+    )
+
+
+def stat_cards(items: list[tuple[str, str]]) -> None:
+    """items: (label, value). Values are escaped because they can come from user files."""
+    cards = "".join(
+        f'<div class="ds-stat"><span>{escape(label)}</span><strong title="{escape(value)}">{escape(value)}</strong></div>'
+        for label, value in items
+    )
+    st.html(f'<div class="ds-stats">{cards}</div>')
+
+
+def notice(kind: str, title: str, messages: list[str] | None = None) -> None:
+    """kind: 'success', 'warning' or 'error'."""
+    icons = {"success": "clean", "warning": "alert", "error": "error"}
+    items = "".join(f"<li>{escape(message)}</li>" for message in messages or [])
+    st.html(
+        f'<div class="ds-notice ds-notice-{kind}">{icon(icons[kind])}'
+        f'<div><strong>{escape(title)}</strong>{f"<ul>{items}</ul>" if items else ""}</div></div>'
+    )
+
+
+def section_title(title: str, caption: str = "") -> None:
+    st.html(f'<div class="ds-section-title"><h3>{escape(title)}</h3><p>{escape(caption)}</p></div>')
 
 
 def footer(version: str) -> None:
@@ -156,3 +201,29 @@ def footer(version: str) -> None:
         f'<footer class="ds-footer"><span>DataSleuth v{version}</span>'
         "<span>Built with Python, pandas and Streamlit</span></footer>"
     )
+
+
+def display_labels(columns: list[str]) -> list[str]:
+    """Unique, readable column labels for display only (blank and duplicate headers break tables)."""
+    labels, used = [], set()
+    for position, name in enumerate(columns, start=1):
+        base = str(name) if str(name).strip() else f"(no header, column {position})"
+        label, copy = base, 1
+        while label in used:
+            copy += 1
+            label = f"{base} ({copy})"
+        used.add(label)
+        labels.append(label)
+    return labels
+
+
+def type_label(series: pd.Series) -> str:
+    if pd.api.types.is_bool_dtype(series):
+        return "Boolean"
+    if pd.api.types.is_integer_dtype(series):
+        return "Integer"
+    if pd.api.types.is_float_dtype(series):
+        return "Decimal"
+    if pd.api.types.is_datetime64_any_dtype(series):
+        return "Date/time"
+    return "Text"

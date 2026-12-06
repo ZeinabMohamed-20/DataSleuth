@@ -31,3 +31,11 @@ def test_package_imports(name):
 @pytest.mark.parametrize("folder", FOLDERS)
 def test_folder_exists(folder):
     assert (PROJECT_ROOT / folder).is_dir()
+
+
+def test_display_labels_are_unique_when_generated_label_exists():
+    from datasleuth.ui import display_labels
+
+    labels = display_labels(["city", "city", "city (2)", ""])
+    assert labels == ["city", "city (2)", "city (2) (2)", "(no header, column 4)"]
+    assert len(set(labels)) == len(labels)
