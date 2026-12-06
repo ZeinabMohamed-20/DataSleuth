@@ -205,3 +205,11 @@ def test_numeric_quartiles_that_overflow_do_not_crash():
     profile = profile_numeric(0, pd.Series([-1.7e308, 1.7e308], name="x"))
     assert profile.minimum == -1.7e308 and profile.maximum == 1.7e308
     assert profile.range is None and profile.outliers is None
+
+
+def test_numeric_outliers_of_close_large_integers_are_exact():
+    base = 1_700_000_000_000_000_000
+    values = [base + step for step in (0, 1, 2, 3, 4, 5, 6, 7, 1000)]
+    profile = profile_numeric(0, pd.Series(np.array(values, dtype="int64"), name="ts"))
+    assert profile.iqr == 4
+    assert profile.outliers == 1

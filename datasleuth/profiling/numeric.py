@@ -52,26 +52,31 @@ def profile_numeric(position: int, series: pd.Series) -> NumericProfile:
     if values.empty:
         return profile
 
-    # Floats avoid integer wrap-around when interpolating quartiles of very large integers.
-    q1, q2, q3 = (number(values.astype("float64").quantile(q)) for q in (0.25, 0.5, 0.75))
+    # Quartiles are computed on values shifted by the minimum: subtracting as Python ints
+    # avoids int64 wrap-around, and the float64 copy keeps precision for closely spaced
+    # large integers (e.g. nanosecond timestamps).
+    offset = int(values.min()) if pd.api.types.is_integer_dtype(values) else 0
+    shifted = (values.astype(object) - offset).astype("float64") if offset else values.astype("float64")
+    q1, q2, q3 = (number(shifted.quantile(q)) for q in (0.25, 0.5, 0.75))
+
     counts = values.value_counts()
     profile.mean = number(values.mean())
-    profile.median = q2
     profile.mode = number(counts.index[counts == counts.max()].min()) if counts.max() > 1 else None
     profile.std = number(values.std())
     profile.variance = number(values.var())
     profile.minimum = number(values.min())
     profile.maximum = number(values.max())
     profile.range = number(profile.maximum - profile.minimum)
-    profile.q1, profile.q2, profile.q3 = q1, q2, q3
+    profile.skewness = number(values.skew()) if profile.std else None
+    profile.q1, profile.q2, profile.q3 = (None if q is None else q + offset for q in (q1, q2, q3))
+    profile.median = profile.q2
     if q1 is None or q3 is None:
         return profile
     profile.iqr = number(q3 - q1)
-    profile.skewness = number(values.skew()) if profile.std else None
 
     if len(values) >= MIN_VALUES_FOR_OUTLIERS and profile.iqr is not None:
-        profile.lower_bound = q1 - 1.5 * profile.iqr
-        profile.upper_bound = q3 + 1.5 * profile.iqr
-        profile.outliers = int(((values < profile.lower_bound) | (values > profile.upper_bound)).sum())
+        lower, upper = q1 - 1.5 * profile.iqr, q3 + 1.5 * profile.iqr
+        profile.lower_bound, profile.upper_bound = lower + offset, upper + offset
+        profile.outliers = int(((shifted < lower) | (shifted > upper)).sum())
         profile.outliers_pct = percent(profile.outliers, len(values))
     return profile
