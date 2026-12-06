@@ -35,7 +35,8 @@ def profile_datetime(position: int, series: pd.Series) -> DatetimeProfile:
         return profile
 
     profile.earliest, profile.latest = dates.min(), dates.max()
-    profile.range_days = (profile.latest - profile.earliest).days
+    # Python datetimes avoid pandas' Timedelta limit (about 292 years).
+    profile.range_days = (profile.latest.to_pydatetime() - profile.earliest.to_pydatetime()).days
     profile.most_frequent_year = int(dates.dt.year.mode().min())
     profile.most_frequent_month = dates.dt.strftime("%Y-%m").mode().min()
     return profile

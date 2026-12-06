@@ -177,5 +177,19 @@ def test_profile_dataset_groups_columns_and_does_not_modify_data():
 
 def test_boolean_column_is_profiled_as_categorical():
     profile = profile_dataset(pd.DataFrame({"active": [True, False, True]}))
-    assert profile.categorical[0].most_frequent is True or profile.categorical[0].most_frequent == True
+    assert bool(profile.categorical[0].most_frequent) is True
     assert profile.categorical[0].empty_strings == 0
+
+
+def test_dates_with_mixed_utc_offsets_are_profiled():
+    series = pd.Series(["2024-01-01T00:00:00+02:00", "2024-01-02T00:00:00+05:00", "2024-01-03"], name="d")
+    assert detect_kind(series) == "datetime"
+    profile = profile_datetime(0, series)
+    assert profile.count == 3 and profile.invalid == 0
+    assert profile.range_days == 2
+
+
+def test_date_range_longer_than_timedelta_limit():
+    series = pd.Series(pd.to_datetime(["1700-01-01", "2200-01-01", "2000-01-01"]), name="d")
+    profile = profile_datetime(0, series)
+    assert profile.range_days == (pd.Timestamp("2200-01-01").to_pydatetime() - pd.Timestamp("1700-01-01").to_pydatetime()).days
