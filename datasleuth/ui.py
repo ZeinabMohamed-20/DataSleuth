@@ -205,11 +205,15 @@ def footer(version: str) -> None:
 
 def display_labels(columns: list[str]) -> list[str]:
     """Unique, readable column labels for display only (blank and duplicate headers break tables)."""
-    labels, seen = [], {}
+    labels, used = [], set()
     for position, name in enumerate(columns, start=1):
-        label = name if str(name).strip() else f"(no header, column {position})"
-        seen[label] = seen.get(label, 0) + 1
-        labels.append(label if seen[label] == 1 else f"{label} ({seen[label]})")
+        base = str(name) if str(name).strip() else f"(no header, column {position})"
+        label, copy = base, 1
+        while label in used:
+            copy += 1
+            label = f"{base} ({copy})"
+        used.add(label)
+        labels.append(label)
     return labels
 
 
